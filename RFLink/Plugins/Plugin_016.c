@@ -37,7 +37,8 @@ static const uint16_t * SLVCR_Codes(int remoteId, boolean bOn)
 boolean Plugin_016(byte function, const char *string)
 {
    const int SLVCR_MinPulses = 180;
-   const int SLVCR_MaxPulses = 320;
+   // Some remotes repeat the packet a dozen times per press (about 600 pulses): accept the whole buffer
+   const int SLVCR_MaxPulses = RAW_BUFFER_SIZE;
 
    if (RawSignal.Number >= SLVCR_MinPulses && RawSignal.Number <= SLVCR_MaxPulses) 
    {
