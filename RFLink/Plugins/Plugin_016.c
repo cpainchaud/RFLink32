@@ -17,6 +17,9 @@ const uint16_t SLVCR_OnCodes_D[SLVCR_CodeCount] = {0xcd63, 0xf7b4, 0xb4f7, 0x4ce
 const uint16_t SLVCR_OffCodes_D[SLVCR_CodeCount] = {0xae81, 0x8159, 0x782a, 0x9292, 0xae81, 0x8159, 0x782a, 0x9292};
 const uint16_t SLVCR_OnCodes_5[SLVCR_CodeCount] = {0xfa1b, 0x3da3, 0x0254, 0x8c27, 0xfa1b, 0x3da3, 0x0254, 0x8c27};
 const uint16_t SLVCR_OffCodes_5[SLVCR_CodeCount] = {0x6e41, 0x1bb9, 0xa3fa, 0xc002, 0x6e41, 0x1bb9, 0xa3fa, 0xc002};
+//Remote 0x1 is sold under the Lexman brand (buttons A, B, C and ALL)
+const uint16_t SLVCR_OnCodes_1[SLVCR_CodeCount] = {0x28e3, 0x4e44, 0xf56b, 0x9007, 0x28e3, 0x4e44, 0xf56b, 0x9007};
+const uint16_t SLVCR_OffCodes_1[SLVCR_CodeCount] = {0xac22, 0x3251, 0x619a, 0xcf89, 0xac22, 0x3251, 0x619a, 0xcf89};
 //These codes are known to work with remote 0xB, and are the default
 const uint16_t SLVCR_OnCodes_default[SLVCR_CodeCount] = {0xf756, 0x7441, 0xd9c5, 0xe3aa, 0x6af3, 0x453f, 0x0f6e, 0xc170};
 const uint16_t SLVCR_OffCodes_default[SLVCR_CodeCount] = {0x20e7, 0x5212, 0x9d88, 0x8c0b, 0x16bc, 0x3b99, 0xb8dd, 0xae24};
@@ -29,6 +32,8 @@ static const uint16_t * SLVCR_Codes(int remoteId, boolean bOn)
       return bOn? SLVCR_OnCodes_D: SLVCR_OffCodes_D;
       case 0x5:
       return bOn? SLVCR_OnCodes_5: SLVCR_OffCodes_5;
+      case 0x1:
+      return bOn? SLVCR_OnCodes_1: SLVCR_OffCodes_1;
       default:
       return bOn? SLVCR_OnCodes_default: SLVCR_OffCodes_default;
    }
