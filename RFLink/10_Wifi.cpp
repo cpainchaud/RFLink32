@@ -400,6 +400,8 @@ namespace RFLink { namespace Wifi {
         }
 
 #ifdef ESP32
+        int lastDisconnectReason = -1; // reason already printed since the last IP, -1 for none
+
         void eventHandler_WiFiStationConnected(WiFiEvent_t event, WiFiEventInfo_t info) {
 
           Serial.print(F("Connected to AP SSID:"));
@@ -426,11 +428,20 @@ namespace RFLink { namespace Wifi {
 
         void eventHandler_WiFiStationGotIp(WiFiEvent_t event, WiFiEventInfo_t info) {
           requestServicesReconnect(); // first, so the main loop never sees the network up without the request
+          lastDisconnectReason = -1;
           Serial.printf_P(PSTR("WiFi Client has received a new IP: %s\r\n"), WiFi.localIP().toString().c_str());
         }
 
         void eventHandler_WiFiStationLostIp(WiFiEvent_t event, WiFiEventInfo_t info) {
           Serial.println("WiFi Client has lost its IP");
+        }
+
+        void eventHandler_WiFiStationDisconnected(WiFiEvent_t event, WiFiEventInfo_t info) {
+          // The core reconnects after each disconnection, so this event repeats while the access point is away
+          if(info.wifi_sta_disconnected.reason == lastDisconnectReason)
+            return;
+          lastDisconnectReason = info.wifi_sta_disconnected.reason;
+          Serial.printf_P(PSTR("WiFi Client has been disconnected (reason %d)\r\n"), lastDisconnectReason);
         }
 #endif //ESP32
 
@@ -484,6 +495,7 @@ void eventHandler_WiFiStationDisconnected(const WiFiEventStationModeDisconnected
           WiFi.onEvent(eventHandler_WiFiStationConnected, ARDUINO_EVENT_WIFI_STA_CONNECTED );
           WiFi.onEvent(eventHandler_WiFiStationGotIp, ARDUINO_EVENT_WIFI_STA_GOT_IP );
           WiFi.onEvent(eventHandler_WiFiStationLostIp, ARDUINO_EVENT_WIFI_STA_LOST_IP );
+          WiFi.onEvent(eventHandler_WiFiStationDisconnected, ARDUINO_EVENT_WIFI_STA_DISCONNECTED );
 #else
           e1 = WiFi.onSoftAPModeStationConnected(&eventHandler_WiFiStationConnected);
           e2 = WiFi.onStationModeGotIP(&eventHandler_WiFiStationGotIp);
