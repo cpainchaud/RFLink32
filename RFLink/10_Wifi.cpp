@@ -56,6 +56,7 @@ namespace RFLink { namespace Wifi {
 
         bool clientParamsHaveChanged = false; // this will be set to True when Client Wifi mode configuration has changed
         bool accessPointParamsHaveChanged = false; // this will be set to True when Client Wifi mode configuration has changed
+        volatile bool servicesReconnectRequested = false; // set by the WiFi event handlers, served by mainLoop()
         unsigned short int cpWifiChannel = 1; // channel for CaptivePortal (will be randomized later)
 
         // All json variable names
@@ -384,12 +385,18 @@ namespace RFLink { namespace Wifi {
 
           configTzTime("UTC", RFLink::params::ntpServer);
 
-          #ifndef RFLINK_MQTT_DISABLED
-          if(RFLink::Mqtt::params::enabled)
-            RFLink::Mqtt::reconnect(1, true);
-          #endif // RFLINK_MQTT_DISABLED
           if(RFLink::Serial2Net::params::enabled)
             RFLink::Serial2Net::restartServer();
+        }
+
+        // Called from the WiFi event handlers. On single core ESP32 chips they run above the lwIP task: a broker connection
+        // made from there never reads the CONNACK and the task watchdog resets the board, so the main loop does it.
+        void requestServicesReconnect() {
+          #ifndef RFLINK_MQTT_DISABLED
+          if(RFLink::Mqtt::params::enabled)
+            RFLink::Mqtt::triggerParamsHaveChanged(); // checkMQTTloop() reconnects once, as at boot
+          #endif // RFLINK_MQTT_DISABLED
+          servicesReconnectRequested = true;
         }
 
 #ifdef ESP32
@@ -418,8 +425,8 @@ namespace RFLink { namespace Wifi {
         }
 
         void eventHandler_WiFiStationGotIp(WiFiEvent_t event, WiFiEventInfo_t info) {
+          requestServicesReconnect(); // first, so the main loop never sees the network up without the request
           Serial.printf_P(PSTR("WiFi Client has received a new IP: %s\r\n"), WiFi.localIP().toString().c_str());
-          reconnectServices();
         }
 
         void eventHandler_WiFiStationLostIp(WiFiEvent_t event, WiFiEventInfo_t info) {
@@ -441,9 +448,9 @@ void eventHandler_WiFiStationConnected(const WiFiEventSoftAPModeStationConnected
 }
 WiFiEventHandler e2;
 void eventHandler_WiFiStationGotIp(const WiFiEventStationModeGotIP& evt) {
+  requestServicesReconnect();
   Serial.printf_P(PSTR("WiFi Client has received a new IP: %s\r\n"), WiFi.localIP().toString().c_str());
   Serial.flush();
-  reconnectServices();
 }
 WiFiEventHandler e3;
 void eventHandler_WiFiStationDisconnected(const WiFiEventStationModeDisconnected& evt) {
@@ -571,6 +578,11 @@ void eventHandler_WiFiStationDisconnected(const WiFiEventStationModeDisconnected
           if( clientParamsHaveChanged ) {
             clientParamsHaveChanged = 0;
             resetClientWifi();
+          }
+
+          if( servicesReconnectRequested ) {
+            servicesReconnectRequested = false;
+            reconnectServices();
           }
 
 
