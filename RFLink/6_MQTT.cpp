@@ -26,7 +26,7 @@
 
 #include <WiFiClientSecure.h>
 #include <WiFiClient.h>
-WiFiClient WIFIClient;
+RFLink::Wifi::FreshErrnoWiFiClient WIFIClient;
 
 #ifndef RFLINK_MQTT_CLIENT_SSL_DISABLED
 WiFiClientSecure *WIFIClientSecure =  nullptr;
