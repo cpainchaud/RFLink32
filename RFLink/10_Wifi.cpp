@@ -56,6 +56,7 @@ namespace RFLink { namespace Wifi {
 
         bool clientParamsHaveChanged = false; // this will be set to True when Client Wifi mode configuration has changed
         bool accessPointParamsHaveChanged = false; // this will be set to True when Client Wifi mode configuration has changed
+        volatile bool servicesReconnectRequested = false; // set by the WiFi event handlers, served by mainLoop()
         unsigned short int cpWifiChannel = 1; // channel for CaptivePortal (will be randomized later)
 
         // All json variable names
@@ -384,15 +385,23 @@ namespace RFLink { namespace Wifi {
 
           configTzTime("UTC", RFLink::params::ntpServer);
 
-          #ifndef RFLINK_MQTT_DISABLED
-          if(RFLink::Mqtt::params::enabled)
-            RFLink::Mqtt::reconnect(1, true);
-          #endif // RFLINK_MQTT_DISABLED
           if(RFLink::Serial2Net::params::enabled)
             RFLink::Serial2Net::restartServer();
         }
 
+        // Called from the WiFi event handlers. On single core ESP32 chips they run above the lwIP task: a broker connection
+        // made from there never reads the CONNACK and the task watchdog resets the board, so the main loop does it.
+        void requestServicesReconnect() {
+          #ifndef RFLINK_MQTT_DISABLED
+          if(RFLink::Mqtt::params::enabled)
+            RFLink::Mqtt::triggerParamsHaveChanged(); // checkMQTTloop() reconnects once, as at boot
+          #endif // RFLINK_MQTT_DISABLED
+          servicesReconnectRequested = true;
+        }
+
 #ifdef ESP32
+        int lastDisconnectReason = -1; // reason already printed since the last IP, -1 for none
+
         void eventHandler_WiFiStationConnected(WiFiEvent_t event, WiFiEventInfo_t info) {
 
           Serial.print(F("Connected to AP SSID:"));
@@ -418,12 +427,21 @@ namespace RFLink { namespace Wifi {
         }
 
         void eventHandler_WiFiStationGotIp(WiFiEvent_t event, WiFiEventInfo_t info) {
+          requestServicesReconnect(); // first, so the main loop never sees the network up without the request
+          lastDisconnectReason = -1;
           Serial.printf_P(PSTR("WiFi Client has received a new IP: %s\r\n"), WiFi.localIP().toString().c_str());
-          reconnectServices();
         }
 
         void eventHandler_WiFiStationLostIp(WiFiEvent_t event, WiFiEventInfo_t info) {
           Serial.println("WiFi Client has lost its IP");
+        }
+
+        void eventHandler_WiFiStationDisconnected(WiFiEvent_t event, WiFiEventInfo_t info) {
+          // The core reconnects after each disconnection, so this event repeats while the access point is away
+          if(info.wifi_sta_disconnected.reason == lastDisconnectReason)
+            return;
+          lastDisconnectReason = info.wifi_sta_disconnected.reason;
+          Serial.printf_P(PSTR("WiFi Client has been disconnected (reason %d)\r\n"), lastDisconnectReason);
         }
 #endif //ESP32
 
@@ -441,9 +459,9 @@ void eventHandler_WiFiStationConnected(const WiFiEventSoftAPModeStationConnected
 }
 WiFiEventHandler e2;
 void eventHandler_WiFiStationGotIp(const WiFiEventStationModeGotIP& evt) {
+  requestServicesReconnect();
   Serial.printf_P(PSTR("WiFi Client has received a new IP: %s\r\n"), WiFi.localIP().toString().c_str());
   Serial.flush();
-  reconnectServices();
 }
 WiFiEventHandler e3;
 void eventHandler_WiFiStationDisconnected(const WiFiEventStationModeDisconnected& evt) {
@@ -477,6 +495,7 @@ void eventHandler_WiFiStationDisconnected(const WiFiEventStationModeDisconnected
           WiFi.onEvent(eventHandler_WiFiStationConnected, ARDUINO_EVENT_WIFI_STA_CONNECTED );
           WiFi.onEvent(eventHandler_WiFiStationGotIp, ARDUINO_EVENT_WIFI_STA_GOT_IP );
           WiFi.onEvent(eventHandler_WiFiStationLostIp, ARDUINO_EVENT_WIFI_STA_LOST_IP );
+          WiFi.onEvent(eventHandler_WiFiStationDisconnected, ARDUINO_EVENT_WIFI_STA_DISCONNECTED );
 #else
           e1 = WiFi.onSoftAPModeStationConnected(&eventHandler_WiFiStationConnected);
           e2 = WiFi.onStationModeGotIP(&eventHandler_WiFiStationGotIp);
@@ -571,6 +590,11 @@ void eventHandler_WiFiStationDisconnected(const WiFiEventStationModeDisconnected
           if( clientParamsHaveChanged ) {
             clientParamsHaveChanged = 0;
             resetClientWifi();
+          }
+
+          if( servicesReconnectRequested ) {
+            servicesReconnectRequested = false;
+            reconnectServices();
           }
 
 
