@@ -7,11 +7,12 @@
 #include <WiFiClient.h>
 #include <WiFiServer.h>
 #include <lwip/sockets.h>
+#include "10_Wifi.h"
 
 namespace RFLink {
   namespace Serial2Net {
 
-    class Serial2NetClient : public WiFiClient {
+    class Serial2NetClient : public Wifi::FreshErrnoWiFiClient {
 
     private:
       #ifdef ESP32
@@ -25,7 +26,7 @@ namespace RFLink {
       bool ignore = true;
       char buffer[__buffer_size + 1];
 
-      Serial2NetClient() : WiFiClient::WiFiClient() {
+      Serial2NetClient() : Wifi::FreshErrnoWiFiClient() {
         buffer[__buffer_size] = 0;
         buffer_end = 0;
       }
@@ -203,7 +204,7 @@ namespace RFLink {
       String debugmsg;
 #endif
 
-      WiFiClient newClient = server.available();
+      Wifi::FreshErrnoWiFiClient newClient = server.available();
 
       if (newClient.connected()) {
         if (isNewClient(newClient)) {
