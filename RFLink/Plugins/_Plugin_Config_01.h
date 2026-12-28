@@ -67,6 +67,7 @@
 #define PLUGIN_049 // Lacrosse TX141
 #define PLUGIN_050 // FineOffset WH2 / ClimeMet CM9088 Temperature/Humidity
 #define PLUGIN_051 // Hyundai WS Senzor 77(TH) Temperature/Humidity 433.92 MHz
+#define PLUGIN_052 // Emos E6016/E6018, Inovalley SM106 Temperature/Humidity 433.92 MHz
 // -------------------
 // Motion Sensors, include when needed
 // -------------------
@@ -127,6 +128,7 @@
 #define PLUGIN_TX_017           // RTS
 #define PLUGIN_TX_016           // Silvercrest
 #define PLUGIN_TX_018           // Louvolite
+#define PLUGIN_TX_052           // Emos E6016/E6018, Inovalley SM106
 // -------------------
 // Doorbells
 // -------------------
