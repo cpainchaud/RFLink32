@@ -40,6 +40,8 @@ Parameters:
 | repeat    | number       | 0 - 65000 | How many times to repeat the signal                     |
 | pulses    | number array |           | Pulses in microseconds                                  |
 
+The board answers `OK` once the signal is sent, or `ERROR: invalid signal!` when it can not read it.
+
 ## Test sample signal against plugins
 
 Example:

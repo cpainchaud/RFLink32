@@ -1034,12 +1034,27 @@ namespace RFLink
       {
         if(!getSignalFromJson(signal, commaIndex + 1)) {
           RFLink::sendRawPrint(FPSTR(error_command_aborted), true);
+          display_Header();
+          display_Name(PSTR("ERROR: invalid signal!"));
+          display_Footer();
+          return;
+        }
+
+        if (Radio::pins::TX_DATA == NOT_A_PIN) {
+          display_Header();
+          display_Name(PSTR("ERROR: TX_DATA PIN is not defined!"));
+          display_Footer();
           return;
         }
 
         Serial.printf_P(PSTR("** sending RF signal with the following properties: pulses=%i, repeat=%i, delay=%i, multiply=%i... "), signal.Number, signal.Repeats, signal.Delay, signal.Multiply);
         RawSendRF(&signal);
         Serial.println(F("done"));
+
+        // same answer as the commands handled by plugins
+        display_Header();
+        display_Name(PSTR("OK"));
+        display_Footer();
       }
       else if (strncasecmp_P(cmd, commands::testRF, commandSize) == 0)
       {
