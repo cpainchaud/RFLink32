@@ -56,6 +56,7 @@
   #define RFLink_default_MQTT_SSL_ENABLED false // Send MQTT messages over SSL
 #endif
 #define MQTT_LOOP_MS 1000     // MQTTClient.loop(); call period (in mSec)
+#define MQTT_STATUS_INTERVAL_MS 60000 // publishStatus(); call period (in mSec)
 #define MQTT_RETAINED_0 false // Retained option
 #ifndef RFLink_default_MQTT_LWT              // Let know if Module is Online or Offline via MQTT Last Will message
   #define RFLink_default_MQTT_LWT true
@@ -102,6 +103,7 @@ namespace RFLink {
     //void sendRawPrintf_P(PGM_P, ...);
 
     void getStatusJsonString(JsonObject &output);
+    bool getFullStatusJson(String &buffer); // status of all modules, false if memory is missing
 
     void scheduleReboot(unsigned int seconds);
 }

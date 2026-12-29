@@ -85,6 +85,7 @@ Reference:
 | mqtt    | topic_in            | String       | The MQTT topic for received transmissions __*Will be the root path if using Separate Topics*__      |
 | mqtt    | topic_out           | String       | The MQTT topic for sending a transmission                                                           |
 | mqtt    | topic_raw           | String       | The MQTT topic for raw signals, shown by RFDEBUG, RFUDEBUG, QRFDEBUG... *[default: empty, off]*     |
+| mqtt    | topic_status        | String       | The MQTT topic for the state of the board, as JSON, every minute *[default: empty, off]*            |
 | mqtt    | topic_lwt           | String       | The Last Will and Testament MQTT topic                                                              |
 | mqtt    | lwt_enabled         | Boolean      | Enables the Last Will and Testament feature                                                         |
 | mqtt    | ssl_enabled         | Boolean      | Use TLS encryption for the MQTT connection                                                          |
@@ -148,6 +149,7 @@ JSON Output:
     "topic_in": "/ESP00/cmd",
     "topic_out": "/ESP00/msg",
     "topic_raw": "",
+    "topic_status": "",
     "topic_lwt": "/ESP00/lwt",
     "lwt_enabled": true
   },

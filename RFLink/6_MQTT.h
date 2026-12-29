@@ -55,6 +55,7 @@ namespace RFLink { namespace Mqtt {
         extern String topic_out;
         extern String topic_in;
         extern String topic_raw;
+        extern String topic_status;
 
         extern bool lwt_enabled;
         extern String topic_lwt;
@@ -70,6 +71,7 @@ void setup_MQTT();
 void reconnect(int retryCount=-1, bool force=false);
 void publishMsg();
 void publishRawSignal(bool compact);
+void publishStatus();
 void checkMQTTloop();
 
 void paramsUpdatedCallback();

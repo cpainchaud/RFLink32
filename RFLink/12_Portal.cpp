@@ -84,25 +84,11 @@ namespace RFLink { namespace Portal {
           if(!checkHttpAuthentication(request))
             return;
 
-          DynamicJsonDocument output(1000);
-
-          auto && obj = output.to<JsonObject>();
-
-          RFLink::getStatusJsonString(obj);
-
-          RFLink::Wifi::getStatusJsonString(obj);
-          #ifndef RFLINK_MQTT_DISABLED
-          RFLink::Mqtt::getStatusJsonString(obj);
-          #endif // RFLINK_MQTT_DISABLED
-          RFLink::Signal::getStatusJsonString(obj);
-          RFLink::Serial2Net::getStatusJsonString(obj);
-
           String buffer;
-          if(!buffer.reserve(512) ) {
+          if(!RFLink::getFullStatusJson(buffer)) {
             request->send(500, F("text/plain"), F("Not enough memory"));
             return;
           }
-          serializeJson(output, buffer);
 
           request->send(200, F("application/json"), buffer);
         }

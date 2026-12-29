@@ -624,6 +624,7 @@ void eventHandler_WiFiStationDisconnected(const WiFiEventStationModeDisconnected
               wifi_client[F("ip")] = WiFi.localIP().toString();
               wifi_client[F("netmask")] = WiFi.subnetMask().toString();
               wifi_client[F("dns")] = WiFi.dnsIP().toString();
+              wifi_client[F("rssi")] = WiFi.RSSI();
             } else {
               wifi_ap[F("status")] = F("disconnected");
             }
