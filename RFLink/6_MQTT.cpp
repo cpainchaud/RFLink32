@@ -15,6 +15,7 @@
 #include "4_Display.h"
 #include "6_MQTT.h"
 #include "6_Credentials.h"
+#include "1_Radio.h"
 #include "2_Signal.h"
 
 
@@ -387,6 +388,12 @@ void publishRawSignal(bool compact)
     }
   }
   payload += ';';
+
+  if(RawSignal.rssi > Radio::RSSI_NOT_AVAILABLE) { // some receivers do not measure it
+    payload += F("RSSI=");
+    payload += (int) RawSignal.rssi;
+    payload += ';';
+  }
 
   publishLongPayload(params::topic_raw, payload);
 }
