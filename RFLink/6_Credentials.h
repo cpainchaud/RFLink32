@@ -21,6 +21,7 @@
 #define MQTT_TOPIC_OUT "/ESP00/msg"
 #define MQTT_TOPIC_IN "/ESP00/cmd"
 #define MQTT_TOPIC_LWT "/ESP00/lwt"
+#define MQTT_TOPIC_RAW "" // raw signals (RFDEBUG, RFUDEBUG...), empty: not published
 
 // OTA
 #define AutoOTA_URL "http://domain.com/firmware.bin"

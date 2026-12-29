@@ -24,6 +24,7 @@
 
 #ifdef PLUGIN_254
 #include "../4_Display.h"
+#include "../6_MQTT.h"
 
 boolean Plugin_254(byte function, const char *string)
 {
@@ -63,6 +64,9 @@ boolean Plugin_254(byte function, const char *string)
       }
    }
    RFLink::sendRawPrint(F(";\r\n"));
+#ifndef RFLINK_MQTT_DISABLED
+   RFLink::Mqtt::publishRawSignal(QRFUDebug);
+#endif
    // ----------------------------------
    RawSignal.Number = 0; // Last plugin, kill packet
    return true;          // stop processing
