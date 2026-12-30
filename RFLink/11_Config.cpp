@@ -340,6 +340,25 @@ namespace RFLink
       }
     };
 
+    /**
+     * Replaced strings are never freed by ArduinoJson: without this the document gets full after many changes
+     * and new values are lost.
+     * */
+    void releaseReplacedStrings()
+    {
+      DynamicJsonDocument copy(doc);
+      if (copy.capacity() == 0 || copy.overflowed())
+        return;
+
+      doc = copy;
+
+      for (unsigned int i = 0; i < configItemListsSize; i++)
+      {
+        for (ConfigItem *item = configItemLists[i]; !item->typeIsEOF(); item++)
+          item->jsonRef = doc[jsonSections[item->section]][item->json_name];
+      }
+    }
+
     bool pushNewConfiguration(const JsonObject &data, String &message, bool escapeNewLine, bool triggerUpdateCallbacks)
     {
 
@@ -508,6 +527,7 @@ namespace RFLink
         {
           Serial.println(F("Config file saved to flash."));
         }
+        releaseReplacedStrings();
         if (triggerUpdateCallbacks)
           callbackMgr.execute();
       }
