@@ -626,7 +626,7 @@ void eventHandler_WiFiStationDisconnected(const WiFiEventStationModeDisconnected
               wifi_client[F("dns")] = WiFi.dnsIP().toString();
               wifi_client[F("rssi")] = WiFi.RSSI();
             } else {
-              wifi_ap[F("status")] = F("disconnected");
+              wifi_client[F("status")] = F("disconnected");
             }
           } else {
             wifi_client[F("status")] = F("disabled");
