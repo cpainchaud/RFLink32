@@ -187,6 +187,8 @@ namespace RFLink { namespace Portal {
         }
 
         #ifndef FIRMWARE_UPGRADE_VIA_WEBSERVER_DISABLED
+        AsyncWebServerRequest *firmwareUpdateRequest = nullptr; // the only request allowed to write the firmware
+
         // Taken from of https://github.com/ayushsharma82/AsyncElegantOTA
         void handleFirmwareUpdateFinalResponse(AsyncWebServerRequest *request) {
           if(!checkHttpAuthentication(request))
@@ -194,9 +196,10 @@ namespace RFLink { namespace Portal {
 
           // the request handler is triggered after the upload has finished...
           // create the response, add header, and send response
+          bool success = request == firmwareUpdateRequest && !Update.isRunning() && !Update.hasError();
           AsyncWebServerResponse *response = request->beginResponse(
-                  (Update.hasError()) ? 500 : 200, "text/plain",
-                  (Update.hasError()) ? "FAIL" : "OK"
+                  success ? 200 : 500, "text/plain",
+                  success ? "OK" : "FAIL"
           );
           response->addHeader(F("Connection"), F("close"));
           response->addHeader(F("Access-Control-Allow-Origin"), "*");
@@ -207,6 +210,10 @@ namespace RFLink { namespace Portal {
         // Taken from of https://github.com/ayushsharma82/AsyncElegantOTA
         void handleFirmwareUpdateChunksReception(AsyncWebServerRequest *request, String filename, size_t index, uint8_t *data, size_t len, bool final) {
           //Upload handler chunks in data
+
+          // chunks are received before the final response handler is called: the password must be checked here too
+          if(!checkHttpAuthentication(request))
+            return;
 
           if (!index) {
             Serial.println(F("OTA via Portal Requested"));
@@ -230,28 +237,34 @@ namespace RFLink { namespace Portal {
         if (!Update.begin(UPDATE_SIZE_UNKNOWN, cmd)) { // Start with max available size
 #endif
               Update.printError(Serial);
-              return request->send(400, F("text/plain"), F("OTA could not begin"));
+              return;
             }
+
+            firmwareUpdateRequest = request;
+            request->onDisconnect([]() {
+              firmwareUpdateRequest = nullptr;
+              if (Update.isRunning()) // interrupted upload: without this, any other update is refused until next reboot
+                Update.end();
+            });
           }
+
+          if (request != firmwareUpdateRequest) // this upload could not begin
+            return;
 
           // Write chunked data to the free sketch space
           if(len){
-            if (Update.write(data, len) != len) {
-              return request->send(400, F("text/plain"), F("OTA could not begin"));
-            }
+            if (Update.write(data, len) != len)
+              return;
           }
 
           if (final) { // if the final flag is set then this is the last frame of data
             if (!Update.end(true)) { //true to set the size to the current progress
               Update.printError(Serial);
-              return request->send(400, F("text/plain"), F("Could not end OTA"));
+              return;
             }
             Serial.println(F("OTA via Portal is a success. You are one reboot away your new shiny release! See you in 5 seconds..."));
             RFLink::scheduleReboot(5);
-          }else{
-
           }
-          return;
         }
         #endif // FIRMWARE_UPGRADE_VIA_WEBSERVER_DISABLED
 
