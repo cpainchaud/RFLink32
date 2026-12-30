@@ -68,7 +68,7 @@ namespace RFLink
 
     #ifndef RFLINK_CONFIG_JSON_BUFFER_SIZE
       #ifdef ESP8266
-        #define RFLINK_CONFIG_JSON_BUFFER_SIZE 2200
+        #define RFLINK_CONFIG_JSON_BUFFER_SIZE 2800
       #else
         #define RFLINK_CONFIG_JSON_BUFFER_SIZE 4096
       #endif
