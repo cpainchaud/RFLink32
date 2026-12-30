@@ -275,6 +275,45 @@ namespace RFLink { namespace Wifi {
 
         }
 
+        // The address of the access point and the first one it gives to its clients (it needs 11 in a row).
+        // The network is the one of the address: only the last byte of the mask may change, from /24 to /28.
+        bool readAccessPointAddress(const char *ipText, const char *maskText, IPAddress &ip, IPAddress &mask, IPAddress &firstLease)
+        {
+          if (!ip.fromString(ipText) || !mask.fromString(maskText) || ip[0] == 0 || ip[0] == 127 || ip[0] >= 224)
+            return false;
+          if (mask[0] != 255 || mask[1] != 255 || mask[2] != 255 || (mask[3] != 0 && mask[3] != 128 && mask[3] != 192 && mask[3] != 224 && mask[3] != 240))
+            return false;
+
+          const int size = 256 - mask[3];
+          const int host = ip[3] % size;
+          if (host == 0 || host == size - 1)
+            return false;
+
+          firstLease = ip;
+          if (host > 12) // enough room before the board
+            firstLease[3] = ip[3] - host + 1;
+          else if (host + 11 <= size - 2) // or after it
+            firstLease[3] = ip[3] + 1;
+          else
+            return false;
+          return true;
+        }
+
+        bool startAccessPoint()
+        {
+          IPAddress ip, mask, firstLease;
+          if (!readAccessPointAddress(params::AP_ip.c_str(), params::AP_mask.c_str(), ip, mask, firstLease)) {
+            Serial.println(F("WIFI AP address or mask is not usable, 192.168.4.1 will be used"));
+            readAccessPointAddress("192.168.4.1", "255.255.255.0", ip, mask, firstLease);
+          }
+          #ifdef ESP32
+          bool configured = WiFi.softAPConfig(ip, ip, mask, firstLease);
+          #else
+          bool configured = WiFi.softAPConfig(ip, ip, mask);
+          #endif
+          return WiFi.softAP(params::AP_ssid.c_str(), params::AP_password.c_str()) && configured;
+        }
+
         void start_WIFI()
         {
           if( params::AP_enabled && params::client_enabled) {
@@ -292,7 +331,7 @@ namespace RFLink { namespace Wifi {
             WiFi.hostname(params::client_hostname);
             #endif
             Serial.printf_P(PSTR("* WIFI AP starting with SSID '%s' and band=%i... "), params::AP_ssid.c_str(), cpWifiChannel);
-            if( !WiFi.softAP(params::AP_ssid.c_str(), params::AP_password.c_str()))
+            if( !startAccessPoint() )
               Serial.println(F("FAILED"));
             else
               Serial.println(F("OK"));
@@ -563,7 +602,7 @@ void eventHandler_WiFiStationDisconnected(const WiFiEventStationModeDisconnected
               if(!isEnabled)
                 WiFi.enableAP(true);
 
-              if( !WiFi.softAP(params::AP_ssid.c_str(), params::AP_password.c_str()), cpWifiChannel )
+              if( !startAccessPoint() )
                 Serial.println("WIFI AP start FAILED");
               else
                 Serial.println("WIFI AP started");
@@ -576,7 +615,7 @@ void eventHandler_WiFiStationDisconnected(const WiFiEventStationModeDisconnected
             if(params::AP_enabled) {
                 Serial.printf_P(PSTR("* WIFI AP starting with SSID '%s'... "), params::AP_ssid.c_str());
                 WiFi.enableAP(true);
-                if( !WiFi.softAP(params::AP_ssid.c_str(), params::AP_password.c_str()), cpWifiChannel )
+                if( !startAccessPoint() )
                   Serial.println(F("WIFI AP start FAILED"));
                 else
                   Serial.println(F("WIFI AP started"));
