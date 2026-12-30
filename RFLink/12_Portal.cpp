@@ -189,6 +189,19 @@ namespace RFLink { namespace Portal {
         #ifndef FIRMWARE_UPGRADE_VIA_WEBSERVER_DISABLED
         AsyncWebServerRequest *firmwareUpdateRequest = nullptr; // the only request allowed to write the firmware
 
+        // Why the firmware sent by this request was not installed
+        const char *firmwareUpdateError(AsyncWebServerRequest *request) {
+          if(request != firmwareUpdateRequest && Update.isRunning())
+            return "Another update is running";
+          if(!Update.hasError())
+            return "No complete firmware received";
+#ifdef ESP32
+          return Update.errorString();
+#else
+          return "Invalid firmware";
+#endif
+        }
+
         // Taken from of https://github.com/ayushsharma82/AsyncElegantOTA
         void handleFirmwareUpdateFinalResponse(AsyncWebServerRequest *request) {
           if(!checkHttpAuthentication(request))
@@ -199,7 +212,7 @@ namespace RFLink { namespace Portal {
           bool success = request == firmwareUpdateRequest && !Update.isRunning() && !Update.hasError();
           AsyncWebServerResponse *response = request->beginResponse(
                   success ? 200 : 500, "text/plain",
-                  success ? "OK" : "FAIL"
+                  success ? "OK" : firmwareUpdateError(request)
           );
           response->addHeader(F("Connection"), F("close"));
           response->addHeader(F("Access-Control-Allow-Origin"), "*");
