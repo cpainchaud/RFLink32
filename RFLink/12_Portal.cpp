@@ -347,6 +347,7 @@ namespace RFLink { namespace Portal {
             return;
           AsyncWebServerResponse *response = request->beginResponse(200, F("text/html"), index_html_gz_start, index_html_gz_size);
           response->addHeader(F("Content-Encoding"), F("gzip"));
+          response->addHeader(F("Cache-Control"), F("no-store")); // a new firmware brings a new page
           request->send(response);
         }
 
