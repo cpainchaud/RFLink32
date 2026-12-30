@@ -273,7 +273,18 @@ namespace RFLink { namespace Portal {
           if(!checkHttpAuthentication(request))
             return;
 
-          //Serial.println(F("File upload via API request... done"));
+          if(!request->hasParam(F("filename"), false))
+            return request->send(400, F("text/plain"), F("missing 'filename' parameter"));
+
+          if(!request->_tempFile) // closed as soon as something goes wrong
+            return request->send(500, F("text/plain"), F("failed to write file"));
+
+          request->_tempFile.close();
+
+          #if !defined(RFLINK_MQTT_DISABLED) && !defined(RFLINK_MQTT_CLIENT_SSL_DISABLED)
+          if('/' + request->getParam(F("filename"), false)->value() == Mqtt::mqtt_ca_cert_filename)
+            RFLink::Mqtt::triggerParamsHaveChanged();
+          #endif
 
           AsyncWebServerResponse *response = request->beginResponse(
                   200, "text/plain",
@@ -294,52 +305,24 @@ namespace RFLink { namespace Portal {
             Serial.print(F("File upload via API requested... "));
             if(!request->hasParam(F("filename"), false)) {
               Serial.println(F("missing 'filename' parameter"));
-              return request->send(400, F("text/plain"), F("missing 'filename' parameter"));
+              return;
             }
             String desiredFilename = request->getParam(F("filename"), false)->value();
             Serial.println(desiredFilename);
             #ifdef ESP32
-            auto file = request->_tempFile = LittleFS.open(String('/' + desiredFilename), "w", true);
+            request->_tempFile = LittleFS.open(String('/' + desiredFilename), "w", true);
             #else
-            auto file = request->_tempFile = LittleFS.open(String('/' + desiredFilename), "w");
+            request->_tempFile = LittleFS.open(String('/' + desiredFilename), "w");
             #endif
-
-            if(!file) {
-              //Serial.println(F("failed to open file for writing"));
-              return request->send(500, F("text/plain"), F("failed to open file for writing"));
-            }
           }
 
-          if (len) {
+          if (len && request->_tempFile) {
             // stream the incoming chunk to the opened file
             auto written_bytes_count = request->_tempFile.write(data, len);
             if(written_bytes_count != len) {
               request->_tempFile.close();
               Serial.println(F("failed to write chunk to file"));
-              return request->send(500, F("text/plain"), F("failed to write chunk to file"));
             }
-          }
-          if (final) {
-
-            //Serial.println(F("File Uploaded !"));
-            // close the file handle as the upload is now done
-
-            #ifndef RFLINK_MQTT_DISABLED
-            String desiredFilename('/' + request->getParam(F("filename"), false)->value());
-            if(desiredFilename == Mqtt::mqtt_ca_cert_filename) {
-              RFLink::Mqtt::triggerParamsHaveChanged();
-              /*if(LittleFS.exists(Mqtt::mqtt_ca_cert_filename)) {
-                Serial.println(F("MQTT CA cert file exists, MQTT will be reconfigured on next loop"));
-              } else {
-                Serial.println(F("MQTT CA cert file does not exist, MQTT will not be reconfigured on next loop"));
-              }
-              Serial.print(F("written filename:"));
-              Serial.println(request->_tempFile.fullName());*/
-            }
-            #endif
-
-            request->_tempFile.close();
-            request->send(200, F("text/plain"), F("File Uploaded !"));
           }
         }
 
