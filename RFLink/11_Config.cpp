@@ -745,7 +745,8 @@ namespace RFLink
       auto bytes_written = serializeJson(doc, file);
       file.close();
 
-      if (bytes_written == 0)
+      // The new file takes the place of the previous one, which is kept until then
+      if (bytes_written != measureJson(doc) || !LittleFS.rename(F("/tmp.json"), configFileName))
       {
         Serial.println(F("failed!"));
         if(Signal::AsyncSignalScanner::isEnabled())
@@ -754,9 +755,6 @@ namespace RFLink
       }
       else
       {
-        if (LittleFS.exists(configFileName))
-          LittleFS.remove(configFileName);
-        LittleFS.rename(F("/tmp.json"), configFileName);
         Serial.println(F("OK"));
       }
 
