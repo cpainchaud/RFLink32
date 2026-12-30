@@ -172,22 +172,16 @@ namespace RFLink { namespace Portal {
           String message;
           message.reserve(256); // reserve 256 to avoid fragmentation
 
+          StaticJsonDocument<JSON_OBJECT_SIZE(2)> output;
+          output["success"] = Config::pushNewConfiguration(data, message, false);
+          if( message.length() > 0 )
+            output["message"] = message.c_str(); // not copied, message outlives output
+          else
+            output["message"] = nullptr;
+
           String response;
           response.reserve(256);
-
-          if( !Config::pushNewConfiguration(data, message, true) ) {
-            response = F("{ \"success\": false, \"message\": ");
-          }
-          else {
-            response = F("{ \"success\": true, \"message\": ");
-          }
-
-          if( message.length() > 0 ) {
-            response += '"';
-            response += message + "\"}";
-          } else {
-            response += F(" null }");
-          }
+          serializeJson(output, response);
 
           request->send(200, F("application/json"), response);
         }
