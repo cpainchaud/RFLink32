@@ -17,6 +17,7 @@ extern "C" {
   #include "bootloader_random.h"
 }
 #include "esp_sntp.h"
+#include <esp_netif.h>
 #else // NOT ESP32
   #include <ESP8266TrueRandom.h>
 #endif // ESP32
@@ -531,6 +532,8 @@ void eventHandler_WiFiStationDisconnected(const WiFiEventStationModeDisconnected
           refreshAccessPointParametersFromConfig(false);
 
 #ifdef ESP32
+          esp_netif_init(); // the servers need it to start, even when no WiFi mode is enabled
+
           WiFi.onEvent(eventHandler_WiFiStationConnected, ARDUINO_EVENT_WIFI_STA_CONNECTED );
           WiFi.onEvent(eventHandler_WiFiStationGotIp, ARDUINO_EVENT_WIFI_STA_GOT_IP );
           WiFi.onEvent(eventHandler_WiFiStationLostIp, ARDUINO_EVENT_WIFI_STA_LOST_IP );
