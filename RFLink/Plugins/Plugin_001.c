@@ -86,6 +86,7 @@
 
 #ifdef PLUGIN_001
 #include "../4_Display.h"
+#include "../6_MQTT.h"
 
 boolean Plugin_001(byte function, const char *string)
 {
@@ -244,6 +245,10 @@ boolean Plugin_001(byte function, const char *string)
       RFLink::sendRawPrint(F("REASON="));
       RFLink::sendRawPrint(Signal::endReasonToString(RawSignal.endReason));
       RFLink::sendRawPrint(F("\r\n"));
+
+#ifndef RFLINK_MQTT_DISABLED
+      RFLink::Mqtt::publishRawSignal(QRFDebug);
+#endif
 
 
       #ifdef RFLINK_SIGNAL_RSSI_DEBUG

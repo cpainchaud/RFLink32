@@ -281,6 +281,7 @@ namespace RFLink { namespace Radio {
      * Takes 19-32us to execute
      * @return
      */
+    const float RSSI_NOT_AVAILABLE = -9999.0F; // for receivers that do not measure it
     float getCurrentRssi();
 
     void initializeHardware(HardwareType newHardware, bool force = false);

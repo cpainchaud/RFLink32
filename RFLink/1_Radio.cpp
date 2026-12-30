@@ -947,7 +947,7 @@ namespace RFLink { namespace Radio  {
         return radio_CC1101->getRSSI();
       #endif
 
-      return -9999.0F;
+      return RSSI_NOT_AVAILABLE;
     }
 
     void initializeHardware(HardwareType newHardware, bool force) {

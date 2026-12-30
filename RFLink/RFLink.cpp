@@ -465,6 +465,29 @@ namespace RFLink {
       output["sw_version"] = buffer;
     }
 
+#if defined(RFLINK_WIFI_ENABLED)
+    bool getFullStatusJson(String &buffer) {
+      DynamicJsonDocument output(1500);
+      auto && obj = output.to<JsonObject>();
+
+      RFLink::getStatusJsonString(obj);
+      RFLink::Wifi::getStatusJsonString(obj);
+      #ifndef RFLINK_MQTT_DISABLED
+      RFLink::Mqtt::getStatusJsonString(obj);
+      #endif // RFLINK_MQTT_DISABLED
+      RFLink::Signal::getStatusJsonString(obj);
+      #ifndef RFLINK_SERIAL2NET_DISABLED
+      RFLink::Serial2Net::getStatusJsonString(obj);
+      #endif // RFLINK_SERIAL2NET_DISABLED
+
+      if(output.overflowed() || !buffer.reserve(measureJson(output) + 1))
+        return false;
+
+      serializeJson(output, buffer);
+      return true;
+    }
+#endif // RFLINK_WIFI_ENABLED
+
 }
 
 /*********************************************************************************************/
