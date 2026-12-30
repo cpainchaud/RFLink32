@@ -187,6 +187,7 @@ namespace RFLink { namespace Portal {
         }
 
         #ifndef FIRMWARE_UPGRADE_VIA_WEBSERVER_DISABLED
+        const uint32_t FIRMWARE_UPLOAD_TIMEOUT_S = 30;
         AsyncWebServerRequest *firmwareUpdateRequest = nullptr; // the only request allowed to write the firmware
 
         // Why the firmware sent by this request was not installed
@@ -254,6 +255,8 @@ namespace RFLink { namespace Portal {
             }
 
             firmwareUpdateRequest = request;
+            // the web server closes a connection silent for 3 seconds, a browser in the background can pause longer
+            request->client()->setRxTimeout(FIRMWARE_UPLOAD_TIMEOUT_S);
             request->onDisconnect([]() {
               firmwareUpdateRequest = nullptr;
               if (Update.isRunning()) // interrupted upload: without this, any other update is refused until next reboot
