@@ -3,6 +3,9 @@
 
 #include "RFLink.h"
 #include <ArduinoJson.h>
+#ifdef ESP32
+#include <mutex>
+#endif
 
 namespace RFLink
 {
@@ -153,6 +156,18 @@ namespace RFLink
         void dumpConfigToString(String &destination);
         void dumpConfigToSerial();
         bool pushNewConfiguration(const JsonObject &data, String &message, bool escapeNewLine, bool triggerUpdateCallbacks = true);
+        void mainLoop(); // applies the settings that were pushed
+
+        /**
+         * To be held while the settings are changed, or read by another task than the main loop.
+         * It is recursive: settings are saved while they are pushed.
+         * */
+        #ifdef ESP32
+        extern std::recursive_mutex changesMutex;
+        #define LOCK_CHANGES() std::lock_guard<std::recursive_mutex> changesLock(RFLink::Config::changesMutex)
+        #else
+        #define LOCK_CHANGES()
+        #endif
 
         /**
          * @return SectionId::EOF_id is not found

@@ -1,5 +1,6 @@
 #include "11_Config.h"
 #include <assert.h>
+#include <atomic>
 
 #ifdef ESP8266
 #include <LittleFS.h>
@@ -329,6 +330,12 @@ namespace RFLink
         }
       }
 
+      void add(const CallbackManager &other)
+      {
+        for (auto callback : other.callbacks)
+          add(callback);
+      }
+
       void execute()
       {
         for (unsigned int i = 0; i < sizeof(callbacks) / sizeof(void (*)()); i++)
@@ -359,9 +366,28 @@ namespace RFLink
       }
     }
 
+    // The web server runs in its own task: settings pushed from there are applied by the main loop, which may be using the radio
+    #ifdef ESP32
+    std::recursive_mutex changesMutex;
+    #endif
+    static CallbackManager changesToApply;
+    static std::atomic<bool> changesAreWaiting{false};
+
+    void mainLoop()
+    {
+      if (!changesAreWaiting)
+        return;
+
+      LOCK_CHANGES();
+      changesAreWaiting = false;
+      changesToApply.execute();
+      changesToApply = CallbackManager();
+    }
+
     bool pushNewConfiguration(const JsonObject &data, String &message, bool escapeNewLine, bool triggerUpdateCallbacks)
     {
 
+      LOCK_CHANGES();
       bool configHasChanged = false;
       CallbackManager callbackMgr;
       message.reserve(256);
@@ -529,7 +555,10 @@ namespace RFLink
         }
         releaseReplacedStrings();
         if (triggerUpdateCallbacks)
-          callbackMgr.execute();
+        {
+          changesToApply.add(callbackMgr);
+          changesAreWaiting = true;
+        }
       }
       else
       {
@@ -668,6 +697,7 @@ namespace RFLink
 
     void dumpConfigToString(String &destination)
     {
+      LOCK_CHANGES();
       //serializeJson(doc, destination);
       serializeJsonPretty(doc, destination);
     }
@@ -698,6 +728,7 @@ namespace RFLink
 
     bool saveConfigToFlash()
     {
+      LOCK_CHANGES();
       if(Signal::AsyncSignalScanner::isEnabled())
         Signal::AsyncSignalScanner::stopScanning();
 
