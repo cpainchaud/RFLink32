@@ -51,6 +51,7 @@ namespace RFLink { namespace Portal {
         AsyncWebServer server(80);
 
         bool checkHttpAuthentication(AsyncWebServerRequest *request) {
+          LOCK_CHANGES();
           if(!params::auth_enabled)
             return true;
 
@@ -85,6 +86,7 @@ namespace RFLink { namespace Portal {
             return;
 
           String buffer;
+          LOCK_CHANGES(); // it holds texts of the settings
           if(!RFLink::getFullStatusJson(buffer)) {
             request->send(500, F("text/plain"), F("Not enough memory"));
             return;

@@ -1,5 +1,6 @@
 #include "11_Config.h"
 #include <assert.h>
+#include <atomic>
 
 #ifdef ESP8266
 #include <LittleFS.h>
@@ -67,7 +68,7 @@ namespace RFLink
 
     #ifndef RFLINK_CONFIG_JSON_BUFFER_SIZE
       #ifdef ESP8266
-        #define RFLINK_CONFIG_JSON_BUFFER_SIZE 2200
+        #define RFLINK_CONFIG_JSON_BUFFER_SIZE 2800
       #else
         #define RFLINK_CONFIG_JSON_BUFFER_SIZE 4096
       #endif
@@ -329,6 +330,12 @@ namespace RFLink
         }
       }
 
+      void add(const CallbackManager &other)
+      {
+        for (auto callback : other.callbacks)
+          add(callback);
+      }
+
       void execute()
       {
         for (unsigned int i = 0; i < sizeof(callbacks) / sizeof(void (*)()); i++)
@@ -340,9 +347,47 @@ namespace RFLink
       }
     };
 
+    /**
+     * Replaced strings are never freed by ArduinoJson: without this the document gets full after many changes
+     * and new values are lost.
+     * */
+    void releaseReplacedStrings()
+    {
+      DynamicJsonDocument copy(doc);
+      if (copy.capacity() == 0 || copy.overflowed())
+        return;
+
+      doc = copy;
+
+      for (unsigned int i = 0; i < configItemListsSize; i++)
+      {
+        for (ConfigItem *item = configItemLists[i]; !item->typeIsEOF(); item++)
+          item->jsonRef = doc[jsonSections[item->section]][item->json_name];
+      }
+    }
+
+    // The web server runs in its own task: settings pushed from there are applied by the main loop, which may be using the radio
+    #ifdef ESP32
+    std::recursive_mutex changesMutex;
+    #endif
+    static CallbackManager changesToApply;
+    static std::atomic<bool> changesAreWaiting{false};
+
+    void mainLoop()
+    {
+      if (!changesAreWaiting)
+        return;
+
+      LOCK_CHANGES();
+      changesAreWaiting = false;
+      changesToApply.execute();
+      changesToApply = CallbackManager();
+    }
+
     bool pushNewConfiguration(const JsonObject &data, String &message, bool escapeNewLine, bool triggerUpdateCallbacks)
     {
 
+      LOCK_CHANGES();
       bool configHasChanged = false;
       CallbackManager callbackMgr;
       message.reserve(256);
@@ -508,8 +553,12 @@ namespace RFLink
         {
           Serial.println(F("Config file saved to flash."));
         }
+        releaseReplacedStrings();
         if (triggerUpdateCallbacks)
-          callbackMgr.execute();
+        {
+          changesToApply.add(callbackMgr);
+          changesAreWaiting = true;
+        }
       }
       else
       {
@@ -648,6 +697,7 @@ namespace RFLink
 
     void dumpConfigToString(String &destination)
     {
+      LOCK_CHANGES();
       //serializeJson(doc, destination);
       serializeJsonPretty(doc, destination);
     }
@@ -678,6 +728,7 @@ namespace RFLink
 
     bool saveConfigToFlash()
     {
+      LOCK_CHANGES();
       if(Signal::AsyncSignalScanner::isEnabled())
         Signal::AsyncSignalScanner::stopScanning();
 
@@ -694,7 +745,8 @@ namespace RFLink
       auto bytes_written = serializeJson(doc, file);
       file.close();
 
-      if (bytes_written == 0)
+      // The new file takes the place of the previous one, which is kept until then
+      if (bytes_written != measureJson(doc) || !LittleFS.rename(F("/tmp.json"), configFileName))
       {
         Serial.println(F("failed!"));
         if(Signal::AsyncSignalScanner::isEnabled())
@@ -703,9 +755,6 @@ namespace RFLink
       }
       else
       {
-        if (LittleFS.exists(configFileName))
-          LittleFS.remove(configFileName);
-        LittleFS.rename(F("/tmp.json"), configFileName);
         Serial.println(F("OK"));
       }
 

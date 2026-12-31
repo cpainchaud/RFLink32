@@ -151,6 +151,7 @@ namespace RFLink {
     }
 
     void mainLoop() {
+      RFLink::Config::mainLoop();
       #ifndef RFLINK_MQTT_DISABLED
       RFLink::Mqtt::checkMQTTloop();
       #endif // RFLINK_MQTT_DISABLED
