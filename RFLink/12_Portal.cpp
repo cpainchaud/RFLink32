@@ -174,27 +174,37 @@ namespace RFLink { namespace Portal {
           String message;
           message.reserve(256); // reserve 256 to avoid fragmentation
 
+          StaticJsonDocument<JSON_OBJECT_SIZE(2)> output;
+          output["success"] = Config::pushNewConfiguration(data, message, false);
+          if( message.length() > 0 )
+            output["message"] = message.c_str(); // not copied, message outlives output
+          else
+            output["message"] = nullptr;
+
           String response;
           response.reserve(256);
-
-          if( !Config::pushNewConfiguration(data, message, true) ) {
-            response = F("{ \"success\": false, \"message\": ");
-          }
-          else {
-            response = F("{ \"success\": true, \"message\": ");
-          }
-
-          if( message.length() > 0 ) {
-            response += '"';
-            response += message + "\"}";
-          } else {
-            response += F(" null }");
-          }
+          serializeJson(output, response);
 
           request->send(200, F("application/json"), response);
         }
 
         #ifndef FIRMWARE_UPGRADE_VIA_WEBSERVER_DISABLED
+        const uint32_t FIRMWARE_UPLOAD_TIMEOUT_S = 30;
+        AsyncWebServerRequest *firmwareUpdateRequest = nullptr; // the only request allowed to write the firmware
+
+        // Why the firmware sent by this request was not installed
+        const char *firmwareUpdateError(AsyncWebServerRequest *request) {
+          if(request != firmwareUpdateRequest && Update.isRunning())
+            return "Another update is running";
+          if(!Update.hasError())
+            return "No complete firmware received";
+#ifdef ESP32
+          return Update.errorString();
+#else
+          return "Invalid firmware";
+#endif
+        }
+
         // Taken from of https://github.com/ayushsharma82/AsyncElegantOTA
         void handleFirmwareUpdateFinalResponse(AsyncWebServerRequest *request) {
           if(!checkHttpAuthentication(request))
@@ -202,9 +212,10 @@ namespace RFLink { namespace Portal {
 
           // the request handler is triggered after the upload has finished...
           // create the response, add header, and send response
+          bool success = request == firmwareUpdateRequest && !Update.isRunning() && !Update.hasError();
           AsyncWebServerResponse *response = request->beginResponse(
-                  (Update.hasError()) ? 500 : 200, "text/plain",
-                  (Update.hasError()) ? "FAIL" : "OK"
+                  success ? 200 : 500, "text/plain",
+                  success ? "OK" : firmwareUpdateError(request)
           );
           response->addHeader(F("Connection"), F("close"));
           response->addHeader(F("Access-Control-Allow-Origin"), "*");
@@ -215,6 +226,10 @@ namespace RFLink { namespace Portal {
         // Taken from of https://github.com/ayushsharma82/AsyncElegantOTA
         void handleFirmwareUpdateChunksReception(AsyncWebServerRequest *request, String filename, size_t index, uint8_t *data, size_t len, bool final) {
           //Upload handler chunks in data
+
+          // chunks are received before the final response handler is called: the password must be checked here too
+          if(!checkHttpAuthentication(request))
+            return;
 
           if (!index) {
             Serial.println(F("OTA via Portal Requested"));
@@ -238,28 +253,36 @@ namespace RFLink { namespace Portal {
         if (!Update.begin(UPDATE_SIZE_UNKNOWN, cmd)) { // Start with max available size
 #endif
               Update.printError(Serial);
-              return request->send(400, F("text/plain"), F("OTA could not begin"));
+              return;
             }
+
+            firmwareUpdateRequest = request;
+            // the web server closes a connection silent for 3 seconds, a browser in the background can pause longer
+            request->client()->setRxTimeout(FIRMWARE_UPLOAD_TIMEOUT_S);
+            request->onDisconnect([]() {
+              firmwareUpdateRequest = nullptr;
+              if (Update.isRunning()) // interrupted upload: without this, any other update is refused until next reboot
+                Update.end();
+            });
           }
+
+          if (request != firmwareUpdateRequest) // this upload could not begin
+            return;
 
           // Write chunked data to the free sketch space
           if(len){
-            if (Update.write(data, len) != len) {
-              return request->send(400, F("text/plain"), F("OTA could not begin"));
-            }
+            if (Update.write(data, len) != len)
+              return;
           }
 
           if (final) { // if the final flag is set then this is the last frame of data
             if (!Update.end(true)) { //true to set the size to the current progress
               Update.printError(Serial);
-              return request->send(400, F("text/plain"), F("Could not end OTA"));
+              return;
             }
             Serial.println(F("OTA via Portal is a success. You are one reboot away your new shiny release! See you in 5 seconds..."));
             RFLink::scheduleReboot(5);
-          }else{
-
           }
-          return;
         }
         #endif // FIRMWARE_UPGRADE_VIA_WEBSERVER_DISABLED
 
@@ -268,7 +291,18 @@ namespace RFLink { namespace Portal {
           if(!checkHttpAuthentication(request))
             return;
 
-          //Serial.println(F("File upload via API request... done"));
+          if(!request->hasParam(F("filename"), false))
+            return request->send(400, F("text/plain"), F("missing 'filename' parameter"));
+
+          if(!request->_tempFile) // closed as soon as something goes wrong
+            return request->send(500, F("text/plain"), F("failed to write file"));
+
+          request->_tempFile.close();
+
+          #if !defined(RFLINK_MQTT_DISABLED) && !defined(RFLINK_MQTT_CLIENT_SSL_DISABLED)
+          if('/' + request->getParam(F("filename"), false)->value() == Mqtt::mqtt_ca_cert_filename)
+            RFLink::Mqtt::triggerParamsHaveChanged();
+          #endif
 
           AsyncWebServerResponse *response = request->beginResponse(
                   200, "text/plain",
@@ -289,60 +323,33 @@ namespace RFLink { namespace Portal {
             Serial.print(F("File upload via API requested... "));
             if(!request->hasParam(F("filename"), false)) {
               Serial.println(F("missing 'filename' parameter"));
-              return request->send(400, F("text/plain"), F("missing 'filename' parameter"));
+              return;
             }
             String desiredFilename = request->getParam(F("filename"), false)->value();
             Serial.println(desiredFilename);
             #ifdef ESP32
-            auto file = request->_tempFile = LittleFS.open(String('/' + desiredFilename), "w", true);
+            request->_tempFile = LittleFS.open(String('/' + desiredFilename), "w", true);
             #else
-            auto file = request->_tempFile = LittleFS.open(String('/' + desiredFilename), "w");
+            request->_tempFile = LittleFS.open(String('/' + desiredFilename), "w");
             #endif
-
-            if(!file) {
-              //Serial.println(F("failed to open file for writing"));
-              return request->send(500, F("text/plain"), F("failed to open file for writing"));
-            }
           }
 
-          if (len) {
+          if (len && request->_tempFile) {
             // stream the incoming chunk to the opened file
             auto written_bytes_count = request->_tempFile.write(data, len);
             if(written_bytes_count != len) {
               request->_tempFile.close();
               Serial.println(F("failed to write chunk to file"));
-              return request->send(500, F("text/plain"), F("failed to write chunk to file"));
             }
-          }
-          if (final) {
-
-            //Serial.println(F("File Uploaded !"));
-            // close the file handle as the upload is now done
-
-            #ifndef RFLINK_MQTT_DISABLED
-            String desiredFilename('/' + request->getParam(F("filename"), false)->value());
-            if(desiredFilename == Mqtt::mqtt_ca_cert_filename) {
-              RFLink::Mqtt::triggerParamsHaveChanged();
-              /*if(LittleFS.exists(Mqtt::mqtt_ca_cert_filename)) {
-                Serial.println(F("MQTT CA cert file exists, MQTT will be reconfigured on next loop"));
-              } else {
-                Serial.println(F("MQTT CA cert file does not exist, MQTT will not be reconfigured on next loop"));
-              }
-              Serial.print(F("written filename:"));
-              Serial.println(request->_tempFile.fullName());*/
-            }
-            #endif
-
-            request->_tempFile.close();
-            request->send(200, F("text/plain"), F("File Uploaded !"));
           }
         }
 
         void serveIndexHtml(AsyncWebServerRequest *request) {
           if(!checkHttpAuthentication(request))
             return;
-          AsyncWebServerResponse *response = request->beginResponse_P(200, F("text/html"), index_html_gz_start, index_html_gz_size);
+          AsyncWebServerResponse *response = request->beginResponse(200, F("text/html"), index_html_gz_start, index_html_gz_size);
           response->addHeader(F("Content-Encoding"), F("gzip"));
+          response->addHeader(F("Cache-Control"), F("no-store")); // a new firmware brings a new page
           request->send(response);
         }
 
