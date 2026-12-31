@@ -425,8 +425,10 @@ namespace RFLink { namespace Wifi {
 
           configTzTime("UTC", RFLink::params::ntpServer);
 
+          #ifndef RFLINK_SERIAL2NET_DISABLED
           if(RFLink::Serial2Net::params::enabled)
             RFLink::Serial2Net::restartServer();
+          #endif // !RFLINK_SERIAL2NET_DISABLED
         }
 
         // Called from the WiFi event handlers. On single core ESP32 chips they run above the lwIP task: a broker connection

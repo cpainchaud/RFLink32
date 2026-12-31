@@ -114,7 +114,9 @@ namespace RFLink {
       #ifndef RFLINK_MQTT_DISABLED
       RFLink::Mqtt::setup_MQTT();
       #endif // RFLINK_MQTT_DISABLED
+      #ifndef RFLINK_SERIAL2NET_DISABLED
       RFLink::Serial2Net::setup();
+      #endif // RFLINK_SERIAL2NET_DISABLED
 #endif // RFLINK_WIFI_ENABLED
 
 
