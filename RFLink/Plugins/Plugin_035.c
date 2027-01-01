@@ -41,7 +41,7 @@
 
 #define IMAGINTRONIX_PULSECOUNT 96
 
-#define IMAGINTRONIX_PULSEMID_D 100
+#define IMAGINTRONIX_PULSEMID_D 1000
 #define IMAGINTRONIX_PULSESHORT_D 550
 
 #ifdef PLUGIN_035
@@ -124,7 +124,7 @@ boolean Plugin_035(byte function, const char *string)
    //==================================================================================
    rc = (data[1]) & 0x3;
    temperature = ((data[3]) << 4);
-   temperature /= temperature;
+   temperature /= 2;
    //==================================================================================
    // Output
    //==================================================================================
