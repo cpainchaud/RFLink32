@@ -70,7 +70,7 @@ boolean Plugin_050(byte function, const char *string)
         }
         
         uint16_t unitid = (data[1] << 4) | (data[2] >> 4);
-        uint16_t temperature = ((data[2] & 0xF) << 8) | data[3];
+        int temperature = ((data[2] & 0xF) << 8) | data[3];
         //MSB of 12-bit number actually indicates sign, this isn't standard two's complement
         if(temperature & 0x800)
             temperature = - (temperature & 0x7FF);
@@ -81,6 +81,7 @@ boolean Plugin_050(byte function, const char *string)
         display_TEMP(temperature); 
         display_HUM(humidity); 
         display_Footer();
+        return true;
     }
     return false;
 }
