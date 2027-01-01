@@ -210,7 +210,7 @@ boolean Plugin_002(byte function, const char *string)
    }
    else if (sensortype == B0001) // Humidity
    {
-      humidity = ((data[7]) << 4) | data[8];
+      humidity = data[7] * 10 + data[8]; // BCD coded
       if (humidity == 0) // Humidity should not be 0
          return false;
       // ----------------------------------
