@@ -621,7 +621,11 @@ boolean retrieve_Command(byte &b_Cmd, byte &b_Cmd2)
 
     b_Cmd2 = str2cmd(c_Cmd); // Get ON/OFF etc. command
     if (b_Cmd2 == false)     // Not a valid command received? ON/OFF/ALLON/ALLOFF
-      b_Cmd2 = (byte)strtoul(c_Cmd, NULL, HEX);
+    {
+      // Dim level: 0 to 15 as displayed by SET_LEVEL, or its hexadecimal digit
+      bool decimal = isdigit(c_Cmd[0]) && isdigit(c_Cmd[1]) && c_Cmd[2] == 0;
+      b_Cmd2 = (byte)strtoul(c_Cmd, NULL, decimal ? DEC : HEX);
+    }
     // ON
     switch (b_Cmd2)
     {
