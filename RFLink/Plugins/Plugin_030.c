@@ -174,7 +174,6 @@ boolean Plugin_030(byte function, const char *string)
    //==================================================================================
    battery = !((data[2]) & B0001); // get battery indicator
    data[2] = (data[2]) & B0110;    // prepare nibble to contain only the needed bits
-   data[3] = (data[3]) & B0111;    // prepare nibble to contain only the needed bits
    //==================================================================================
    rc = (data[1] << 4) | data[0];
    char c_ID[5];
@@ -220,7 +219,7 @@ boolean Plugin_030(byte function, const char *string)
       display_IDc(c_ID);
       display_TEMP(temperature);
       if (humidity < 0x99)               // Some AlectoV1 devices actually lack the humidity sensor and always report 99%
-         display_HUM(humidity); // Only report humidity when it is below 99%
+         display_HUM((humidity >> 4) * 10 + (humidity & 0xF)); // BCD coded. Only report humidity when it is below 99%
       display_BAT(battery);
       display_Footer();
       //==================================================================================
@@ -243,7 +242,7 @@ boolean Plugin_030(byte function, const char *string)
       display_Header();
       display_Name(PSTR("Alecto V1"));
       display_IDc(c_ID);
-      if ((data[3]) == B0011)
+      if ((data[3] & B0111) == B0011)
       {                                                                      // Rain packet
          rain = (data[7] << 12) | (data[6] << 8) | (data[5] << 4) | data[4]; // 0.25mm step
          rain = (rain * 10) / 4;                                             // to get 10th of mm
@@ -252,7 +251,7 @@ boolean Plugin_030(byte function, const char *string)
          //==================================================================================
          display_RAIN(rain);
       }
-      if ((data[3]) == B0001)
+      if ((data[3] & B0111) == B0001)
       {                                        // Windspeed packet
          windspeed = (data[7] << 4) | data[6]; // 0.2m/s step
          windspeed = (windspeed * 72) / 10;    // to get 10th of kph
@@ -261,7 +260,7 @@ boolean Plugin_030(byte function, const char *string)
          //==================================================================================
          display_WINSP(windspeed);
       }
-      if ((data[3]) == B0111)
+      if ((data[3] & B0111) == B0111)
       {                                                                                      // Winddir packet
          winddirection = (data[5] << (4 + 1)) | (data[4] << (0 + 1)) | (data[3] >> (4 - 1)); // In degree, only 8 cardinal points
          winddirection = ((winddirection * 2) / 45) & 0x0f;                                  // Divided by 22.5
