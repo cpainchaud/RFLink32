@@ -41,7 +41,7 @@
 
 boolean Plugin_036(byte function, const char *string)
 {
-   if (RawSignal.Number != F007_TH_PULSECOUNT)
+   if (RawSignal.Number < F007_TH_PULSECOUNT) // the three repetitions may come as one single signal
       return false;
 
    const long F007_TH_PULSE_MID = F007_TH_PULSE_MID_D / RawSignal.Multiply;
