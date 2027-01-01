@@ -842,7 +842,7 @@ boolean Plugin_048(byte function, const char *string) {
 		display_WINDIR(wdir);
 		display_WINSP(wspeed);
 		display_AWINSP(awspeed);
-		boolean batOK = !((osdata[3] & 0x0F) >= 4);
+		boolean batOK = (osdata[4] & 0x04) == 0; // osdata[3] is the rolling code
 		display_BAT(batOK);
 		display_Footer();
 	}
