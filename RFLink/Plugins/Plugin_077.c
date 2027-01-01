@@ -465,6 +465,8 @@ boolean PluginTX_077(byte function, const char *string)
 
     char *address = strings[2];
     char *buttons = strings[3];
+    if (strlen(buttons) == 2 && buttons[0] == '0')
+      buttons++; // as received: 08 is button 8, sent on 4 bits
 
 #ifdef PLUGIN_077_DEBUG
     Serial.println(F(PLUGIN_077_ID ": Sending preamble"));

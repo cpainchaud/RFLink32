@@ -327,6 +327,10 @@ boolean  PluginTX_009(byte function, const char *string)
             Address = Address * 10;
             Address = Address + c - '0';
          }
+         else if (c >= 'a' && c <= 'f')
+         { // as received: 0a is button 10
+            Address = Address + c - 'a' + 10;
+         }
       }
 
       if (Home == 0)
@@ -361,23 +365,16 @@ boolean  PluginTX_009(byte function, const char *string)
          c = 0x20;
       if (Home == 15)
          c = 0x30;
-      if (Address > 7)
+      if (Address > 8)
       {
          c = c + 4;
          Address = Address - 8;
       }
       // ---------------
       Home = str2cmd(InputBuffer_Serial + x);
-      if (Home == 0)
-      { // DIM/BRIGHT command
-         if (strcasecmp(InputBuffer_Serial + x, "DIM") == 0)
-         {
-            command = 3;
-         }
-         else if (strcasecmp(InputBuffer_Serial + x, "BRIGHT") == 0)
-         {
-            command = 2;
-         }
+      if (Home == VALUE_DIM || Home == VALUE_BRIGHT)
+      {
+         command = Home == VALUE_DIM ? 3 : 2;
          c = c + 4;
       }
       else

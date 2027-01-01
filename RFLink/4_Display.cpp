@@ -671,31 +671,38 @@ boolean retrieve_End()
 /*********************************************************************************************\
    Convert string to command code
 \*********************************************************************************************/
+// Several plugins give the rest of the line: the command ends there or at the next semicolon
+static bool isCommand(const char *command, const char *name)
+{
+  size_t length = strlen(name);
+  return strncasecmp(command, name, length) == 0 && (command[length] == 0 || command[length] == ';');
+}
+
 int str2cmd(const char *command)
 {
-  if (strcasecmp(command, "ON") == 0)
+  if (isCommand(command, "ON"))
     return VALUE_ON;
-  if (strcasecmp(command, "OFF") == 0)
+  if (isCommand(command, "OFF"))
     return VALUE_OFF;
-  if (strcasecmp(command, "ALLON") == 0)
+  if (isCommand(command, "ALLON"))
     return VALUE_ALLON;
-  if (strcasecmp(command, "ALLOFF") == 0)
+  if (isCommand(command, "ALLOFF"))
     return VALUE_ALLOFF;
-  if (strcasecmp(command, "PAIR") == 0)
+  if (isCommand(command, "PAIR"))
     return VALUE_PAIR;
-  if (strcasecmp(command, "DIM") == 0)
+  if (isCommand(command, "DIM"))
     return VALUE_DIM;
-  if (strcasecmp(command, "BRIGHT") == 0)
+  if (isCommand(command, "BRIGHT"))
     return VALUE_BRIGHT;
-  if (strcasecmp(command, "UP") == 0)
+  if (isCommand(command, "UP"))
     return VALUE_UP;
-  if (strcasecmp(command, "DOWN") == 0)
+  if (isCommand(command, "DOWN"))
     return VALUE_DOWN;
-  if (strcasecmp(command, "STOP") == 0)
+  if (isCommand(command, "STOP"))
     return VALUE_STOP;
-  if (strcasecmp(command, "CONFIRM") == 0)
+  if (isCommand(command, "CONFIRM"))
     return VALUE_CONFIRM;
-  if (strcasecmp(command, "LIMIT") == 0)
+  if (isCommand(command, "LIMIT"))
     return VALUE_LIMIT;
   return false;
 }
