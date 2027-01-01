@@ -61,7 +61,9 @@ boolean Plugin_018(byte function, const char *string)
         //Skip the first bit as the lengths tend to vary...
         if(!decode_pwm(packet, 65, RawSignal.Pulses, RawSignal.Number, 1, PWMShortMin, PWMShortMax, PWMLongMin, PWMLongMax, 0))
         {
+            #ifdef PLUGIN_018_DEBUG
             Serial.println(F(PLUGIN_018_ID ": Failed to decode PWM"));
+            #endif
             return false;
         }
 
@@ -75,7 +77,9 @@ boolean Plugin_018(byte function, const char *string)
 
             if (packet[7] != pkt_crc)
             {
+                #ifdef PLUGIN_018_DEBUG
                 Serial.println(F(PLUGIN_018_ID ": CSUM Check Failed"));
+                #endif
                 return false;
             }
 
