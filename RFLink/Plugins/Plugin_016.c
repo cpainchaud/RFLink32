@@ -56,28 +56,23 @@ boolean Plugin_016(byte function, const char *string)
 
       // Look for an overly long "off" pulse, followed by SLVCR_PulsesCount then again by an overly long "off" pulse
       // Ignore the first pulses, they are too noisy to be reliable
-      int pulseIndex = 30; 
-      while ((pulseIndex < RawSignal.Number - SLVCR_PulsesCount - 2) && (RawSignal.Pulses[pulseIndex] < SLVCR_StartPulseDuration)  && (RawSignal.Pulses[pulseIndex + SLVCR_PulsesCount + 2] < SLVCR_StartPulseDuration))
-         pulseIndex++;
-      if (pulseIndex % 2 != 0) 
+      // A damaged packet is skipped, the remote repeats it
+      for (int startIndex = 30; startIndex + SLVCR_PulsesCount < RawSignal.Number; startIndex += 2)
       {
-         #ifdef PLUGIN_016_DEBUG
-         Serial.println(F(PLUGIN_016_ID ": Found, but not on an off Pulse"));
-         #endif
-         return false;
-      }
+         const bool isAfterStart = RawSignal.Pulses[startIndex] >= SLVCR_StartPulseDuration;
+         const bool isBeforeStart = startIndex + SLVCR_PulsesCount + 2 <= RawSignal.Number && RawSignal.Pulses[startIndex + SLVCR_PulsesCount + 2] >= SLVCR_StartPulseDuration;
+         if (!isAfterStart && !isBeforeStart)
+            continue;
 
-      if (pulseIndex + SLVCR_PulsesCount < RawSignal.Number)
-      {
          // found start pulse followed by at least 24 bits (2 pulses per bit)
-         pulseIndex++;
+         int pulseIndex = startIndex + 1;
          uint8_t packet[SLVCR_BitCount / 8] = {0, 0, 0};
          if (!decode_pwm(packet, SLVCR_BitCount, RawSignal.Pulses, RawSignal.Number, pulseIndex, SLVCR_ShortPulseMinDuration, SLVCR_ShortPulseMaxDuration, SLVCR_LongPulseMinDuration, SLVCR_LongPulseMaxDuration))   
          {
             #ifdef PLUGIN_016_DEBUG
             Serial.println(F(PLUGIN_016_ID ": Could not decode PWM!"));
             #endif
-            return false;
+            continue;
          }
 
          {
@@ -126,7 +121,7 @@ boolean Plugin_016(byte function, const char *string)
             Serial.print(F(PLUGIN_016_ID ": Unknown command bits: "));
             Serial.println(commandBits, 16);
             #endif
-            return false;
+            continue;
          }
 
          // all is good, output the received packet
@@ -140,15 +135,6 @@ boolean Plugin_016(byte function, const char *string)
          display_Footer();
          RawSignal.Repeats = true; // suppress repeats of the same RF packet
          return true;
-      }
-      else
-      {
-         #ifdef PLUGIN_016_DEBUG
-         Serial.print(F(PLUGIN_016_ID ": Start found, but not enough pulses left: "));
-         Serial.print(pulseIndex + 2 * SLVCR_BitCount);
-         Serial.print(F(" >= ")); 
-         Serial.println(RawSignal.Number);
-         #endif
       }
    }
 
