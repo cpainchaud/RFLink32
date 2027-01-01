@@ -154,6 +154,8 @@ void display_SET_LEVEL(byte input)
 // TEMP=9999 => Temperature celcius (hexadecimal), high bit contains negative sign, needs division by 10
 void display_TEMP(unsigned int input)
 {
+  if ((int)input < 0) // plain negative value
+    input = -(int)input | 0x8000;
   sprintf_P(dbuffer, PSTR("%s%04x"), PSTR(";TEMP="), input);
   strcat(pbuffer, dbuffer);
 }
