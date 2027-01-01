@@ -91,7 +91,7 @@
 #define PLUGIN_DESC_042 "UPM/Esic / UPM/Esic F2"
 
 #define UPM_MIN_PULSECOUNT 46
-#define UPM_MAX_PULSECOUNT 56
+#define UPM_MAX_PULSECOUNT 74 // 36 bits, two pulses for each 1
 
 #define UPM_PULSELOHI_D 1175
 #define UPM_PULSEHIHI_D 2075
@@ -263,7 +263,7 @@ boolean Plugin_042(byte function, const char *string)
          units = (bitstream2 >> 4) & 0x0f; // temperature
          temperature = (bitstream2 >> 8) & 0x7f;
          temperature = temperature - 50;
-         temperature = (temperature * 10) + units;
+         temperature = (temperature * 10) + units * 10 / 16;
          if (temperature > 0x3e8)
             return false;
          humidity = (bitstream2 >> 15) & 0xff; // humidity
@@ -288,7 +288,7 @@ boolean Plugin_042(byte function, const char *string)
       units = (bitstream2 >> 1) & 0x7f; // temperature
       temperature = (bitstream2 >> 8) & 0xff;
       temperature = temperature - 50;
-      temperature = (temperature * 100) + units;
+      temperature = (temperature * 100) + units * 100 / 128;
       temperature = temperature / 10;
       if (temperature > 0x3e8)
          return false;

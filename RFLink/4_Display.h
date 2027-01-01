@@ -139,7 +139,12 @@ boolean retrieve_Command(byte &, byte &);
 #define VALUE_LIMIT 82
 #define VALUE_ALLON 141
 
-#define str2int(x) atoi(x)
+// Plugins write "0x" in front of hexadecimal fields, which atoi() reads as 0
+inline long str2int(const char *text)
+{
+  bool hexadecimal = text[0] == '0' && (text[1] == 'x' || text[1] == 'X');
+  return hexadecimal ? (long)strtoul(text, NULL, 16) : atol(text);
+}
 
 int str2cmd(const char *);
 

@@ -75,7 +75,7 @@ boolean Plugin_044(byte function, const char *string)
    byte bitcounter = 0;           // counts number of received bits (converted from pulses)
    byte rc = 0;
    byte channel = 0;
-   unsigned long temperature = 0;
+   int temperature = 0;
    byte humidity = 0;
    byte battery_low = 0;
 
@@ -148,11 +148,10 @@ boolean Plugin_044(byte function, const char *string)
    battery_low = (bitstream1 >> 2) & 1;
 
    temperature = ((bitstream2) >> 12) & 0xFFF; // get 12 temperature bits
-   temperature = (temperature - 0x4c4) & 0xFFFF;
-   temperature = (((temperature)*5) / 9) & 0xFFFF;
-   if (temperature > 3000)
+   temperature = (temperature - 0x4c4) * 5 / 9;
+   if (temperature < 0)
    {
-      temperature = 4096 - temperature; // fix for minus temperatures
+      temperature = -temperature;
       if (temperature > 0x258)
          return false;                    // temperature out of range ( > -60.0 degrees)
       temperature = temperature | 0x8000; // turn highest bit on for minus values

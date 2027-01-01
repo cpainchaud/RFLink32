@@ -143,29 +143,28 @@ boolean Plugin_082(byte function, const char *string)
    display_Name(PSTR("Mertik v2"));
    display_IDn(address, 2);
    display_SWITCH(status);
-   display_Name(PSTR(";CMD="));
    switch (status)
    {
    case 1:
-      display_Name(PSTR("UP"));
+      display_Name(PSTR("CMD=UP"));
       break;
    case 2:
-      display_Name(PSTR("DOWN"));
+      display_Name(PSTR("CMD=DOWN"));
       break;
    case 3:
-      display_Name(PSTR("OFF"));
+      display_Name(PSTR("CMD=OFF"));
       break;
    case 4:
-      display_Name(PSTR("ON"));
+      display_Name(PSTR("CMD=ON"));
       break;
    case 5:
-      display_Name(PSTR("STOP"));
+      display_Name(PSTR("CMD=STOP"));
       break;
    case 6:
-      display_Name(PSTR("GOUP"));
+      display_Name(PSTR("CMD=GOUP"));
       break;
    case 7:
-      display_Name(PSTR("GODOWN"));
+      display_Name(PSTR("CMD=GODOWN"));
       break;
    }
    display_Footer();

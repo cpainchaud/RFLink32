@@ -458,13 +458,18 @@ boolean PluginTX_077(byte function, const char *string)
     // Tokenize input string
     int index = 0;
     ptr = strtok(const_cast<char*>(string), ";");
-    while (ptr != NULL) {
+    while (ptr != NULL && index < 4) {
         strings[index++] = ptr;
         ptr = strtok(NULL, ";");
     }
 
+    if (index < 4)
+      return false; // the button is missing
+
     char *address = strings[2];
     char *buttons = strings[3];
+    if (strlen(buttons) == 2 && buttons[0] == '0')
+      buttons++; // as received: 08 is button 8, sent on 4 bits
 
 #ifdef PLUGIN_077_DEBUG
     Serial.println(F(PLUGIN_077_ID ": Sending preamble"));

@@ -156,7 +156,7 @@ boolean Plugin_011(byte function, const char *string)
 
    //==================================================================================
    // Find function in bistream 2 :
-   // 0x40 or 0x00 (all bits) : Switch
+   // 0x40 (on) and 0x20 (group), or 0x00 : Switch, the last of the 48 bits is not read
    // 0x42 (7 bits)           : Humidity
    // 0x41 (7 bits)           : Temperature
    //==================================================================================
@@ -182,7 +182,7 @@ boolean Plugin_011(byte function, const char *string)
          display_HUM(hygro);
          display_Footer();
       }
-   else if ( (bitstream2 & 0xFFFFBF) == 0x0 ) 
+   else if ( (bitstream2 & 0xFFFF9F) == 0x0 )
       {  // Switch code - Taken from Original RFLink R29 code
          //==================================================================================
          // now process the command / switch settings
@@ -197,8 +197,8 @@ boolean Plugin_011(byte function, const char *string)
             channel = 0x44;
 
          subchan = (bitstream1 & 0x03) + 1; // determine button number
-         command = (bitstream2 >> 7) & 0x01; // on/off command
-         group = (bitstream2 >> 6) & 0x01;   // group setting
+         command = (bitstream2 >> 6) & 0x01; // on/off command
+         group = (bitstream2 >> 5) & 0x01;   // group setting
          bitstream1 = bitstream1 >> 5;
          //==================================================================================
          // Output

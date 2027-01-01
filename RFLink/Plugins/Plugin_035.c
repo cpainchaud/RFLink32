@@ -28,7 +28,7 @@
  * B = TX type, always 5
  * C = Address (5/6/7) > low 2 bits = 1/2/3
  * D = Soil moisture 05% 
- * E = temperature 
+ * E = temperature + 40, in degrees (rtl_433, opus_xt300.c)
  * F = security code, always F
  * G = Checksum 55+05+45+FF=19E CRC value = 9E
  *
@@ -41,7 +41,7 @@
 
 #define IMAGINTRONIX_PULSECOUNT 96
 
-#define IMAGINTRONIX_PULSEMID_D 100
+#define IMAGINTRONIX_PULSEMID_D 1000
 #define IMAGINTRONIX_PULSESHORT_D 550
 
 #ifdef PLUGIN_035
@@ -55,7 +55,7 @@ boolean Plugin_035(byte function, const char *string)
    const long IMAGINTRONIX_PULSEMID = IMAGINTRONIX_PULSEMID_D / RawSignal.Multiply;
    const long IMAGINTRONIX_PULSESHORT = IMAGINTRONIX_PULSESHORT_D / RawSignal.Multiply;
 
-   unsigned int temperature = 0;
+   int temperature = 0;
    unsigned int rc = 0;
 
    byte checksum = 0;
@@ -123,8 +123,7 @@ boolean Plugin_035(byte function, const char *string)
       return true; // already seen the RF packet recently
    //==================================================================================
    rc = (data[1]) & 0x3;
-   temperature = ((data[3]) << 4);
-   temperature /= temperature;
+   temperature = (data[3] - 40) * 10; // sent in degrees, with 40 added
    //==================================================================================
    // Output
    //==================================================================================

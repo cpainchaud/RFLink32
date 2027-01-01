@@ -154,6 +154,8 @@ void display_SET_LEVEL(byte input)
 // TEMP=9999 => Temperature celcius (hexadecimal), high bit contains negative sign, needs division by 10
 void display_TEMP(unsigned int input)
 {
+  if ((int)input < 0) // plain negative value
+    input = -(int)input | 0x8000;
   sprintf_P(dbuffer, PSTR("%s%04x"), PSTR(";TEMP="), input);
   strcat(pbuffer, dbuffer);
 }
@@ -619,7 +621,11 @@ boolean retrieve_Command(byte &b_Cmd, byte &b_Cmd2)
 
     b_Cmd2 = str2cmd(c_Cmd); // Get ON/OFF etc. command
     if (b_Cmd2 == false)     // Not a valid command received? ON/OFF/ALLON/ALLOFF
-      b_Cmd2 = (byte)strtoul(c_Cmd, NULL, HEX);
+    {
+      // Dim level: 0 to 15 as displayed by SET_LEVEL, or its hexadecimal digit
+      bool decimal = isdigit(c_Cmd[0]) && isdigit(c_Cmd[1]) && c_Cmd[2] == 0;
+      b_Cmd2 = (byte)strtoul(c_Cmd, NULL, decimal ? DEC : HEX);
+    }
     // ON
     switch (b_Cmd2)
     {
@@ -665,31 +671,38 @@ boolean retrieve_End()
 /*********************************************************************************************\
    Convert string to command code
 \*********************************************************************************************/
+// Several plugins give the rest of the line: the command ends there or at the next semicolon
+static bool isCommand(const char *command, const char *name)
+{
+  size_t length = strlen(name);
+  return strncasecmp(command, name, length) == 0 && (command[length] == 0 || command[length] == ';');
+}
+
 int str2cmd(const char *command)
 {
-  if (strcasecmp(command, "ON") == 0)
+  if (isCommand(command, "ON"))
     return VALUE_ON;
-  if (strcasecmp(command, "OFF") == 0)
+  if (isCommand(command, "OFF"))
     return VALUE_OFF;
-  if (strcasecmp(command, "ALLON") == 0)
+  if (isCommand(command, "ALLON"))
     return VALUE_ALLON;
-  if (strcasecmp(command, "ALLOFF") == 0)
+  if (isCommand(command, "ALLOFF"))
     return VALUE_ALLOFF;
-  if (strcasecmp(command, "PAIR") == 0)
+  if (isCommand(command, "PAIR"))
     return VALUE_PAIR;
-  if (strcasecmp(command, "DIM") == 0)
+  if (isCommand(command, "DIM"))
     return VALUE_DIM;
-  if (strcasecmp(command, "BRIGHT") == 0)
+  if (isCommand(command, "BRIGHT"))
     return VALUE_BRIGHT;
-  if (strcasecmp(command, "UP") == 0)
+  if (isCommand(command, "UP"))
     return VALUE_UP;
-  if (strcasecmp(command, "DOWN") == 0)
+  if (isCommand(command, "DOWN"))
     return VALUE_DOWN;
-  if (strcasecmp(command, "STOP") == 0)
+  if (isCommand(command, "STOP"))
     return VALUE_STOP;
-  if (strcasecmp(command, "CONFIRM") == 0)
+  if (isCommand(command, "CONFIRM"))
     return VALUE_CONFIRM;
-  if (strcasecmp(command, "LIMIT") == 0)
+  if (isCommand(command, "LIMIT"))
     return VALUE_LIMIT;
   return false;
 }

@@ -47,8 +47,9 @@
  \*********************************************************************************************/
 #define RGB_PLUGIN_ID 010
 #define PLUGIN_DESC_010 "TRC02RGB"
-#define RGB_MIN_PULSECOUNT 180
-#define RGB_MAX_PULSECOUNT 186
+// 3 packets of 33 bits, two equal pulses in a row are received as one: the count depends on the data
+#define RGB_MIN_PULSECOUNT 105
+#define RGB_MAX_PULSECOUNT 204
 
 #define RGB_PULSE_STHI_D 1600
 #define RGB_PULSE_STLO_D 1300
@@ -81,7 +82,7 @@ boolean Plugin_010(byte function, const char *string)
    //==================================================================================
    // Get all 33 bits
    //==================================================================================
-   for (byte x = 1; x < RawSignal.Number - 2; x++)
+   for (; x < RawSignal.Number - 2; x++)
    { // get bytes
       if (start_stop != 0x01)
       {
@@ -122,7 +123,7 @@ boolean Plugin_010(byte function, const char *string)
       }
       else
       {
-         if (RawSignal.Pulses[x] * RawSignal.Multiply > 625 && RawSignal.Pulses[x] * RawSignal.Multiply < 250)
+         if (RawSignal.Pulses[x] * RawSignal.Multiply > 625 || RawSignal.Pulses[x] * RawSignal.Multiply < 250)
             return false; // Not a valid UPM pulse length
 
          if (halfbit == 0) // 2 times a low value = 0 bit
@@ -175,7 +176,7 @@ boolean Plugin_010(byte function, const char *string)
    {
    case 0x00:
    case 0x01:
-      display_CMD(CMD_Single, (command & B01)); // #ALL #ON
+      display_CMD(CMD_Single, !(command & B01)); // #ALL #ON
       break;
    case 0x02:
    case 0x03:
@@ -185,32 +186,31 @@ boolean Plugin_010(byte function, const char *string)
    case 0x5D:
    case 0x78:
    case 0x87:
-      display_Name(PSTR(";CMD="));
       switch (command)
       {
       case 0x02:
-         display_Name(PSTR("DIM DOWN"));
+         display_Name(PSTR("CMD=DIM DOWN"));
          break;
       case 0x03:
-         display_Name(PSTR("DIM UP"));
+         display_Name(PSTR("CMD=DIM UP"));
          break;
       case 0x04:
-         display_Name(PSTR("COLORMIX DOWN"));
+         display_Name(PSTR("CMD=COLORMIX DOWN"));
          break;
       case 0x05:
-         display_Name(PSTR("COLORMIX UP"));
+         display_Name(PSTR("CMD=COLORMIX UP"));
          break;
       case 0x34:
-         display_Name(PSTR("COLOR BLUE"));
+         display_Name(PSTR("CMD=COLOR BLUE"));
          break;
       case 0x5D:
-         display_Name(PSTR("COLOR GREEN"));
+         display_Name(PSTR("CMD=COLOR GREEN"));
          break;
       case 0x78:
-         display_Name(PSTR("COLOR YELLOW"));
+         display_Name(PSTR("CMD=COLOR YELLOW"));
          break;
       case 0x87:
-         display_Name(PSTR("COLOR RED"));
+         display_Name(PSTR("CMD=COLOR RED"));
          break;
       }
       break;

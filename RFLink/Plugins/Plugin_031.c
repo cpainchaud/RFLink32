@@ -68,7 +68,7 @@
 #define WS1100_PULSECOUNT 94
 #define WS1200_PULSECOUNT 126
 
-#define ALECTOV3_PULSEMID_D 300
+#define ALECTOV3_PULSEMID_D 575
 
 #ifdef PLUGIN_031
 #include "../4_Display.h"
@@ -160,6 +160,7 @@ boolean Plugin_031(byte function, const char *string)
    }
    else
    {
+      temperature = temperature - 400;
       if (temperature > 0x258)
          return false; // temperature out of range ( > 60.0 degrees)
    }
