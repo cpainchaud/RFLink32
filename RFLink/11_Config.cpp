@@ -56,7 +56,9 @@ namespace RFLink
             #ifndef RFLINK_MQTT_DISABLED
             &RFLink::Mqtt::configItems[0],
             #endif // RFLINK_MQTT_DISABLED
+            #ifndef RFLINK_SERIAL2NET_DISABLED
             &RFLink::Serial2Net::configItems[0],
+            #endif // !RFLINK_SERIAL2NET_DISABLED
             #ifndef RFLINK_PORTAL_DISABLED
             &RFLink::Portal::configItems[0],
             #endif // RFLINK_PORTAL_DISABLED

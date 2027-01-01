@@ -67,6 +67,9 @@ namespace RFLink {
       Serial.setTimeout(1);
 
       Serial.begin(BAUD); // Initialise the serial port
+#if defined(ESP32) && CORE_DEBUG_LEVEL > 0
+      Serial.setDebugOutput(true); // logs of the ESP32 core on the same port as ours
+#endif
 
       if (gettimeofday(&timeAtBoot, NULL) != 0) {
         Serial.println(F("Failed to obtain time"));
@@ -114,7 +117,9 @@ namespace RFLink {
       #ifndef RFLINK_MQTT_DISABLED
       RFLink::Mqtt::setup_MQTT();
       #endif // RFLINK_MQTT_DISABLED
+      #ifndef RFLINK_SERIAL2NET_DISABLED
       RFLink::Serial2Net::setup();
+      #endif // RFLINK_SERIAL2NET_DISABLED
 #endif // RFLINK_WIFI_ENABLED
 
 
