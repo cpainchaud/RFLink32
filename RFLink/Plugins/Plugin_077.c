@@ -458,10 +458,13 @@ boolean PluginTX_077(byte function, const char *string)
     // Tokenize input string
     int index = 0;
     ptr = strtok(const_cast<char*>(string), ";");
-    while (ptr != NULL) {
+    while (ptr != NULL && index < 4) {
         strings[index++] = ptr;
         ptr = strtok(NULL, ";");
     }
+
+    if (index < 4)
+      return false; // the button is missing
 
     char *address = strings[2];
     char *buttons = strings[3];
