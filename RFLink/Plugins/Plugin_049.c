@@ -294,6 +294,8 @@ inline bool PLUGIN_049_decode(int fromPosition, int toPosition ) {
   //Serial.println( ((float)temperatureRaw) * 0.1f );
 
   display_TEMP(temperatureRaw);
+  if (deviceType == LACROSSE_TX141TH_BITLEN)
+    display_HUM(data.getUInt(24, 8));
 
   // battery status
   display_BAT( (data.getBit(8)) ^ !(deviceType == LACROSSE_TX141_BITLEN || deviceType == LACROSSE_TX141BV3_BITLEN) );
