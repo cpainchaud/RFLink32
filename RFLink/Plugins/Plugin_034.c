@@ -145,7 +145,7 @@ boolean Plugin_034(byte function, const char *string)
          }
       }
       pulseposition++; // point to next pulse
-      if (pulseposition > RawSignal.Number)
+      if (pulseposition >= RawSignal.Number) // the last one is the silence after the message
          break;                // reached the end? done processing
    } while (bytecounter < 16); // receive maximum number of bytes from pulses
    //==================================================================================
@@ -327,7 +327,7 @@ boolean Plugin_034(byte function, const char *string)
       sprintf(c_ID, "%02X%02X", data[1], channel);
       display_IDc(c_ID);
       display_TEMP(sensor_data);
-      display_HUM(data[6]);
+      display_HUM((data[6] >> 4) * 10 + (data[6] & 0xF)); // BCD coded
       display_BAT(battery);
       display_Footer();
       //==================================================================================
